@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-surface-2">
+  <div class="min-h-screen" :class="authenticated ? 'bg-page' : 'bg-surface-2'">
 
     <!-- ── LOGIN ───────────────────────────────────────────────────────────── -->
     <div v-if="!authenticated" class="cms-sign-in min-h-screen flex items-center justify-center px-4 py-8">
@@ -61,28 +61,80 @@
     <template v-else>
 
       <!-- Top bar -->
-      <header class="sticky top-0 z-50 bg-surface border-b border-base shadow-sm">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
-          <div class="flex items-center gap-3">
-            <NuxtLink to="/" class="flex items-center">
-              <img src="~/assets/svg/logo_light.svg" alt="Altisly" class="h-6 w-auto" />
+      <header class="sticky top-0 z-50 border-b border-base bg-surface">
+        <div class="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-4 px-4 sm:h-20 sm:px-6 lg:px-8">
+          <NuxtLink to="/" class="inline-flex shrink-0 items-center">
+            <IcLogo size="lg" />
+          </NuxtLink>
+          <div class="flex items-center gap-3 sm:gap-5">
+            <NuxtLink
+              to="/blog"
+              target="_blank"
+              class="hidden items-center gap-1.5 text-sm font-medium text-subtle transition-colors hover:text-body sm:inline-flex"
+            >
+              View blog <ArrowUpRight :size="15" aria-hidden="true" />
             </NuxtLink>
-            <span class="text-muted-2">/</span>
-            <span class="text-sm font-semibold text-muted">Altisly CMS</span>
-          </div>
-          <div class="flex items-center gap-3">
-            <NuxtLink to="/blog" target="_blank" class="text-sm text-muted hover:text-body transition-colors font-medium">
-              View blog ↗
-            </NuxtLink>
-            <span class="hidden sm:inline text-sm text-subtle">{{ signedInName }}</span>
-            <button @click="logout" class="text-sm font-semibold text-negative hover:text-negative transition-colors px-3 py-1.5 rounded-lg hover:bg-negative-wash">
+            <span class="hidden border-l border-base pl-5 text-sm font-medium text-subtle sm:block">{{ signedInName }}</span>
+            <button
+              type="button"
+              class="inline-flex items-center gap-2 rounded-full border border-strong px-3 py-2 text-sm font-medium text-body transition-colors hover:bg-surface-2"
+              @click="logout"
+            >
+              <LogOut :size="15" aria-hidden="true" />
               Log out
             </button>
           </div>
         </div>
       </header>
 
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div
+        class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8"
+        :class="{ 'grid gap-5 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8': view === 'list' }"
+      >
+        <aside v-if="view === 'list'" class="self-start lg:sticky lg:top-28">
+          <div class="rounded-isura-lg border border-strong bg-surface p-2">
+            <button
+              type="button"
+              class="flex w-full items-center justify-between gap-3 rounded-isura-md px-3 py-2.5 text-sm font-semibold text-body lg:hidden"
+              aria-controls="cms-sidebar"
+              :aria-expanded="mobileMenuOpen"
+              @click="mobileMenuOpen = !mobileMenuOpen"
+            >
+              <span class="flex items-center gap-2.5">
+                <Menu :size="17" aria-hidden="true" />
+                Menu
+              </span>
+              <ChevronDown :size="16" aria-hidden="true" :class="{ 'rotate-180': mobileMenuOpen }" />
+            </button>
+            <nav
+              id="cms-sidebar"
+              aria-label="CMS sections"
+              class="lg:block"
+              :class="mobileMenuOpen ? 'block' : 'hidden'"
+            >
+              <ul class="grid gap-1">
+                <li v-for="item in dashboardMenu" :key="item.id">
+                  <NuxtLink
+                    v-slot="{ href, navigate }"
+                    :to="{ path: '/write', query: item.id === 'posts' ? {} : { tab: item.id } }"
+                    custom
+                  >
+                    <a
+                      :href="href"
+                      :aria-current="dashboardTab === item.id ? 'page' : undefined"
+                      class="flex min-h-11 items-center gap-2.5 rounded-isura-md border px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[var(--brand-deep)]"
+                      :class="dashboardTab === item.id ? 'cms-menu-current' : 'border-transparent text-subtle hover:bg-surface-2 hover:text-body'"
+                      @click="mobileMenuOpen = false; navigate($event)"
+                    >
+                      <component :is="item.icon" :size="17" class="shrink-0" aria-hidden="true" />
+                      {{ item.label }}
+                    </a>
+                  </NuxtLink>
+                </li>
+              </ul>
+            </nav>
+          </div>
+        </aside>
 
         <!-- ── EDITOR ── -->
         <template v-if="view === 'editor'">
@@ -259,16 +311,15 @@
           </form>
         </template>
 
-        <!-- ── POST LIST ── -->
-        <template v-else>
+        <!-- ── DASHBOARD CONTENT ── -->
+        <main v-else class="min-w-0">
           <!-- Header -->
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
             <div>
-              <span class="text-xs font-bold text-brand-deep uppercase tracking-widest bg-surface-2 px-3 py-1 rounded-full border border-base">Private dashboard</span>
-              <h1 class="text-2xl font-black text-body mt-2">
+              <h1 class="text-3xl font-bold tracking-tight text-body sm:text-[2.125rem]">
                 {{ dashboardTabs[dashboardTab] }}
               </h1>
-              <p class="text-muted text-sm mt-0.5">
+              <p class="mt-1.5 text-sm text-subtle">
                 {{ dashboardTab === 'posts'
                   ? 'Manage, publish, and organise all blog content.'
                   : dashboardTab === 'enquiries'
@@ -282,30 +333,6 @@
               class="btn-base btn-lime whitespace-nowrap self-start sm:self-auto"
             >
               + New post
-            </button>
-          </div>
-
-          <div class="flex flex-wrap gap-2 mb-6">
-            <button
-              @click="dashboardTab = 'posts'"
-              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all"
-              :class="dashboardTab === 'posts' ? 'bg-invert text-invert' : 'bg-surface-2 text-muted hover:bg-surface-3'"
-            >
-              Posts
-            </button>
-            <button
-              @click="dashboardTab = 'enquiries'"
-              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all"
-              :class="dashboardTab === 'enquiries' ? 'bg-invert text-invert' : 'bg-surface-2 text-muted hover:bg-surface-3'"
-            >
-              Contact Queries
-            </button>
-            <button
-              @click="dashboardTab = 'materials'"
-              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all"
-              :class="dashboardTab === 'materials' ? 'bg-invert text-invert' : 'bg-surface-2 text-muted hover:bg-surface-3'"
-            >
-              Launch Materials
             </button>
           </div>
 
@@ -493,13 +520,14 @@
             </div>
           </template>
           <LaunchMaterials v-else />
-        </template>
+        </main>
       </div>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
+import { ArrowUpRight, ChevronDown, FileText, FolderOpen, Inbox, LogOut, Menu } from '@lucide/vue'
 import IcLogo from '@/components/ui/IcLogo.vue'
 definePageMeta({ layout: false })
 
@@ -598,8 +626,17 @@ const listFilter = ref<'all' | 'published' | 'draft'>('all')
 const searchQuery = ref('')
 const deletingId = ref<string | null>(null)
 const dashboardTabs = { posts: 'Blog Posts', enquiries: 'Contact Queries', materials: 'Launch Materials' } as const
+const dashboardMenu = [
+  { id: 'posts', label: 'Posts', icon: FileText },
+  { id: 'enquiries', label: dashboardTabs.enquiries, icon: Inbox },
+  { id: 'materials', label: dashboardTabs.materials, icon: FolderOpen },
+] as const
 const route = useRoute()
-const dashboardTab = ref<keyof typeof dashboardTabs>(route.query.tab === 'materials' ? 'materials' : 'posts')
+const dashboardTab = computed(() => {
+  const tab = route.query.tab
+  return tab === 'materials' || tab === 'enquiries' ? tab : 'posts'
+})
+const mobileMenuOpen = ref(false)
 
 const publishedCount = computed(() => posts.value.filter((p) => p.status === 'published').length)
 const draftCount = computed(() => posts.value.length - publishedCount.value)
@@ -736,6 +773,12 @@ const formatDate = (iso: string) =>
 </script>
 
 <style scoped>
+.cms-menu-current {
+  background: color-mix(in srgb, var(--brand-deep) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--brand-deep) 32%, var(--surface));
+  color: var(--brand-deep);
+}
+
 .cms-sign-in {
   color-scheme: light;
 }
