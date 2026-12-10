@@ -55,6 +55,13 @@ jobs:
           tar -xzf "$archive" -C .output/launch-materials
           test -s .output/launch-materials/manifest.json
 
+      - name: Generate private PDF previews
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libreoffice-writer fonts-crosextra-carlito fonts-crosextra-caladea fonts-liberation python3-reportlab python3-pil poppler-utils
+          umask 077
+          /usr/bin/python3 scripts/launch-material-previews.py .output/launch-materials
+
       - name: Configure SSH
         env:
           PROD_SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
@@ -251,7 +258,7 @@ jobs:
           const base = 'https://altisly.com'
           const route = '/api/write/materials'
           const expected = JSON.parse(await readFile('.output/launch-materials/manifest.json', 'utf8'))
-          for (const path of [route, route + '/' + expected[0].file]) {
+          for (const path of [route, route + '/' + expected[0].file, route + '/' + expected[0].file + '?preview=pdf']) {
             const response = await fetch(base + path)
             assert.equal(response.status, 401, 'Signed-out CMS request must be rejected')
           }
@@ -282,6 +289,13 @@ jobs:
           assert.equal(list.status, 200)
           assert.deepEqual(await list.json(), expected)
           for (const { file } of expected) {
+            const preview = await fetch(base + route + '/' + file + '?preview=pdf', options)
+            assert.equal(preview.status, 200, file)
+            assert.equal(preview.headers.get('content-type'), 'application/pdf')
+            assert.match(preview.headers.get('content-disposition') || '', /^inline;/)
+            assert.match(preview.headers.get('cache-control') || '', /no-store/)
+            const previewBytes = Buffer.from(await preview.arrayBuffer())
+            assert.equal(previewBytes.subarray(0, 5).toString(), '%PDF-', file)
             const download = await fetch(base + route + '/' + file, options)
             assert.equal(download.status, 200, file)
             assert.match(download.headers.get('cache-control') || '', /no-store/)
