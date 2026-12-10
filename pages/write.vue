@@ -5,20 +5,19 @@
     <div v-if="!authenticated" class="cms-sign-in min-h-screen flex items-center justify-center px-4 py-8">
       <div class="w-full max-w-sm">
         <!-- Logo -->
-        <div class="text-center mb-8">
+        <div class="text-center mb-7">
           <NuxtLink to="/" class="inline-block">
             <IcLogo size="lg" class="mx-auto" />
           </NuxtLink>
-          <p class="text-subtle text-sm font-medium mt-4">Altisly CMS</p>
         </div>
 
         <div class="bg-surface rounded-isura-lg border border-strong shadow-xl p-6 sm:p-8">
           <h1 class="text-xl font-black text-body mb-1">Sign in</h1>
           <p class="text-subtle text-sm mb-6">Sign in to manage posts, enquiries, and launch materials.</p>
 
-          <form @submit.prevent="login">
-            <div class="mb-4">
-              <label for="cms-username" class="block text-sm font-semibold text-body mb-1.5">Email address</label>
+          <form class="flex flex-col gap-4" @submit.prevent="login">
+            <div class="cv-field">
+              <label for="cms-username" class="cv-field-label">Email address</label>
               <input
                 id="cms-username"
                 v-model="loginForm.username"
@@ -27,29 +26,29 @@
                 inputmode="email"
                 autocapitalize="none"
                 required
-                class="cms-sign-in-input w-full px-4 py-3 rounded-isura-md border text-base text-body"
+                class="cv-input"
               />
             </div>
-            <div class="mb-6">
-              <label for="cms-password" class="block text-sm font-semibold text-body mb-1.5">Password</label>
+            <div class="cv-field">
+              <label for="cms-password" class="cv-field-label">Password</label>
               <input
                 id="cms-password"
                 v-model="loginForm.password"
                 type="password"
                 autocomplete="current-password"
                 required
-                class="cms-sign-in-input w-full px-4 py-3 rounded-isura-md border text-base text-body"
+                class="cv-input"
               />
             </div>
 
-            <div v-if="loginError" role="alert" class="mb-4 px-4 py-3 rounded-isura-md bg-negative-wash border border-negative-line text-body text-sm">
+            <div v-if="loginError" role="alert" class="px-4 py-3 rounded-isura-md bg-negative-wash border border-negative-line text-body text-sm">
               {{ loginError }}
             </div>
 
             <button
               type="submit"
               :disabled="loginPending"
-              class="w-full btn-base btn-lime py-3 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
+              class="w-full btn-base btn-lime mt-1 py-3 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {{ loginPending ? 'Signing in…' : 'Open dashboard' }}
             </button>
@@ -745,12 +744,20 @@ const formatDate = (iso: string) =>
   color-scheme: dark;
 }
 
-.cms-sign-in-input {
-  background: var(--surface-2);
-  border-color: color-mix(in srgb, var(--muted) 86%, var(--surface));
+.cms-sign-in .cv-input {
+  height: 48px;
+  padding-inline: 18px;
+  border-radius: var(--radius-pill);
+  border-color: color-mix(in srgb, var(--muted) 78%, var(--surface));
+  font-size: 16px;
 }
 
-.cms-sign-in :is(a, button, input):focus-visible {
+.cms-sign-in .cv-input:focus {
+  border-color: var(--brand-deep);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-deep) 16%, transparent);
+}
+
+.cms-sign-in :is(a, button):focus-visible {
   outline: 2px solid var(--brand-deep);
   outline-offset: 3px;
 }
