@@ -1,4 +1,4 @@
-"""Build private PDF previews beside the staged launch materials."""
+"""Regenerate PDF sidecars locally when the source materials change."""
 import json
 import shutil
 import subprocess
@@ -68,7 +68,7 @@ def build(directory):
         if source.name.endswith("-protected.docx"):
             continue
         if source.suffix == ".pdf":
-            target = source
+            continue  # Already a finished PDF, sometimes with a password.
         elif source.suffix != ".docx":
             pdf = Canvas(str(target), pagesize=A4)
             pdf.setTitle(item["title"])

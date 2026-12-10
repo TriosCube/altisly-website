@@ -55,12 +55,16 @@ jobs:
           tar -xzf "$archive" -C .output/launch-materials
           test -s .output/launch-materials/manifest.json
 
-      - name: Generate private PDF previews
+      - name: Stage prebuilt private previews
+        env:
+          LAUNCH_MATERIALS_KEY: ${{ secrets.LAUNCH_PREVIEWS_KEY }}
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends libreoffice-writer fonts-crosextra-carlito fonts-crosextra-caladea fonts-liberation python3-reportlab python3-pil poppler-utils
+          set -eu
           umask 077
-          /usr/bin/python3 scripts/launch-material-previews.py .output/launch-materials
+          archive="$(mktemp)"
+          trap 'rm -f "$archive"' EXIT
+          node scripts/launch-materials-archive.mjs decrypt data/launch-previews.enc "$archive"
+          tar -xzf "$archive" -C .output/launch-materials
 
       - name: Configure SSH
         env:
