@@ -13,6 +13,8 @@
     "@lucide/vue": "^1.17.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "docx-preview": "^0.4.1",
+    "jszip": "^3.10.2",
     "nodemailer": "^8.0.7",
     "nuxt": "^3.16.2",
     "reka-ui": "^2.9.8",

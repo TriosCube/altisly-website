@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import {
-  ArrowUpRight, ChevronDown, Download, FileArchive, FileText, Image, Megaphone, PenLine,
+  Eye, ChevronDown, Download, FileArchive, FileText, Image, Megaphone, PenLine,
   Presentation, Scale, Search, Users,
 } from '@lucide/vue'
 import type { LaunchMaterial } from '~/server/utils/launchMaterials'
 
 const { data: materials, status, refresh } = await useFetch<LaunchMaterial[]>('/api/write/materials', { server: false })
 
+const preview = ref<LaunchMaterial | null>(null)
 const query = ref('')
 const category = ref('')
 const groupIcons = {
@@ -90,23 +91,30 @@ const fileCount = (length: number) => `${length} ${length === 1 ? 'file' : 'file
         </header>
         <ul class="grid gap-x-3 px-2 pb-2 pt-1 sm:px-3" :class="{ 'xl:grid-cols-2': items.length > 6 }">
           <li v-for="item in items" :key="item.file" class="min-w-0">
-            <a
-              :href="`/api/write/materials/${item.file}`"
-              :target="isPreview(item.file) ? '_blank' : undefined"
-              :rel="isPreview(item.file) ? 'noopener' : undefined"
-              :download="isPreview(item.file) ? undefined : item.file"
-              :aria-label="`${isPreview(item.file) ? 'Preview' : 'Download'} ${item.title} (${format(item.file)})`"
-              class="materials-file flex min-h-12 items-center gap-3 rounded-isura-md px-2 py-1.5 text-sm text-body transition-colors sm:px-2.5"
-            >
-              <component :is="fileIcon(item.file)" :size="16" class="shrink-0 text-muted" aria-hidden="true" />
-              <span class="min-w-0 flex-1">{{ item.title }}</span>
-              <span class="materials-format shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[10px] text-subtle">{{ format(item.file) }}</span>
-              <component :is="isPreview(item.file) ? ArrowUpRight : Download" :size="16" class="materials-action shrink-0" aria-hidden="true" />
-            </a>
+            <div class="flex items-center gap-1">
+              <button
+                type="button"
+                class="materials-file flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-isura-md px-2 text-left text-sm text-body"
+                :aria-label="`Preview ${item.title}`"
+                @click="preview = item"
+              >
+                <component :is="fileIcon(item.file)" :size="16" class="shrink-0 text-muted" aria-hidden="true" />
+                <span class="min-w-0 flex-1">{{ item.title }}</span>
+                <span class="materials-format rounded-md px-1.5 py-0.5 font-mono text-[10px] text-subtle">{{ format(item.file) }}</span>
+                <Eye :size="15" class="materials-action shrink-0" aria-hidden="true" />
+                <span class="text-xs font-medium">Preview</span>
+              </button>
+              <a
+                :href="`/api/write/materials/${item.file}`" :download="item.file"
+                :aria-label="`Download ${item.title}`" title="Download original"
+                class="materials-file grid size-11 shrink-0 place-items-center rounded-isura-md text-subtle"
+              ><Download :size="16" aria-hidden="true" /></a>
+            </div>
           </li>
         </ul>
       </section>
     </div>
+    <LaunchMaterialPreview v-if="preview" :key="preview.file" :item="preview" :materials="materials ?? []" @close="preview = null" />
   </div>
 </template>
 

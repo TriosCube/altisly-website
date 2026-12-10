@@ -7,8 +7,8 @@
             v-for="link in legalLinks"
             :key="link.to"
             :to="link.to"
-            class="chip bg-surface-2 border-base text-[12px] hover:border-strong transition-colors"
-            :class="link.to === route.path ? 'bg-brand text-on-brand border-brand' : 'text-muted'"
+            class="chip text-[12px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-deep"
+            :class="link.to === route.path ? 'bg-brand text-on-brand border-brand font-semibold' : 'bg-surface-2 border-base text-subtle hover:border-strong'"
           >
             {{ link.label }}
           </NuxtLink>
