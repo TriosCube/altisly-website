@@ -18,12 +18,14 @@
 
           <form @submit.prevent="login">
             <div class="mb-4">
-              <label for="cms-username" class="block text-sm font-semibold text-body mb-1.5">Username</label>
+              <label for="cms-username" class="block text-sm font-semibold text-body mb-1.5">Email address</label>
               <input
                 id="cms-username"
                 v-model="loginForm.username"
                 type="text"
                 autocomplete="username"
+                inputmode="email"
+                autocapitalize="none"
                 required
                 class="cms-sign-in-input w-full px-4 py-3 rounded-isura-md border text-base text-body"
               />
@@ -73,6 +75,7 @@
             <NuxtLink to="/blog" target="_blank" class="text-sm text-muted hover:text-body transition-colors font-medium">
               View blog ↗
             </NuxtLink>
+            <span class="hidden sm:inline text-sm text-subtle">{{ signedInName }}</span>
             <button @click="logout" class="text-sm font-semibold text-negative hover:text-negative transition-colors px-3 py-1.5 rounded-lg hover:bg-negative-wash">
               Log out
             </button>
@@ -544,12 +547,14 @@ const toSlug = (s: string) =>
 
 // ── Auth state ────────────────────────────────────────────────────────────────
 const authenticated = ref(false)
+const signedInName = ref('')
 const loginForm = reactive({ username: '', password: '' })
 const loginError = ref('')
 const loginPending = ref(false)
 
 onMounted(async () => {
-  const res = await $fetch<{ authenticated: boolean }>('/api/write/session').catch(() => ({ authenticated: false }))
+  const res = await $fetch<{ authenticated: boolean; name: string }>('/api/write/session').catch(() => ({ authenticated: false, name: '' }))
+  signedInName.value = res.name
   authenticated.value = res.authenticated
   if (authenticated.value) {
     await Promise.all([loadPosts(), loadEnquiries()])
@@ -560,15 +565,18 @@ const login = async () => {
   loginPending.value = true
   loginError.value = ''
   try {
-    await $fetch('/api/write/login', {
+    const session = await $fetch<{ success: boolean; name: string }>('/api/write/login', {
       method: 'POST',
       body: { username: loginForm.username, password: loginForm.password },
     })
+    signedInName.value = session.name
     authenticated.value = true
     loginForm.password = ''
     await Promise.all([loadPosts(), loadEnquiries()])
-  } catch {
-    loginError.value = 'Access denied. Check your credentials and try again.'
+  } catch (error) {
+    loginError.value = (error as { statusCode?: number }).statusCode === 429
+      ? 'Too many sign-in attempts. Try again in a few minutes.'
+      : 'Access denied. Check your email and password.'
   } finally {
     loginPending.value = false
   }
@@ -577,6 +585,7 @@ const login = async () => {
 const logout = async () => {
   await $fetch('/api/write/logout', { method: 'POST' }).catch(() => {})
   authenticated.value = false
+  signedInName.value = ''
   loginForm.username = ''
   loginForm.password = ''
 }

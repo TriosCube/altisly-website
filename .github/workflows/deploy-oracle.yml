@@ -44,7 +44,7 @@ jobs:
 
       - name: Stage private CMS launch materials
         env:
-          LAUNCH_MATERIALS_KEY: ${{ secrets.LAUNCH_MATERIALS_KEY }}
+          LAUNCH_MATERIALS_KEY: ${{ secrets.LAUNCH_MATERIALS_KEY_V2 }}
         run: |
           set -eu
           umask 077
@@ -154,8 +154,7 @@ jobs:
           PROD_PORT: ${{ secrets.PROD_PORT || '22' }}
           PROD_USER: ${{ secrets.PROD_USER }}
           CADDY_EMAIL: ${{ secrets.CERTBOT_EMAIL }}
-          BLOG_ADMIN_USERNAME: ${{ secrets.BLOG_ADMIN_USERNAME }}
-          BLOG_ADMIN_PASSWORD: ${{ secrets.BLOG_ADMIN_PASSWORD }}
+          BLOG_ADMIN_ACCOUNTS: ${{ secrets.BLOG_ADMIN_ACCOUNTS }}
           BLOG_ADMIN_SESSION_SECRET: ${{ secrets.BLOG_ADMIN_SESSION_SECRET }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           DEEPSEEK_BASE_URL: ${{ secrets.DEEPSEEK_BASE_URL }}
@@ -169,8 +168,10 @@ jobs:
         run: |
           set -eu
           APP_DIR="/home/$PROD_USER/altisly-website"
+          test -n "$BLOG_ADMIN_ACCOUNTS"
+          test -n "$BLOG_ADMIN_SESSION_SECRET"
           {
-            for v in BLOG_ADMIN_USERNAME BLOG_ADMIN_PASSWORD BLOG_ADMIN_SESSION_SECRET \
+            for v in BLOG_ADMIN_ACCOUNTS BLOG_ADMIN_SESSION_SECRET \
                      DEEPSEEK_API_KEY DEEPSEEK_BASE_URL DEEPSEEK_MODEL \
                      ENQUIRY_SMTP_HOST ENQUIRY_SMTP_PORT ENQUIRY_SMTP_SECURE \
                      ENQUIRY_SMTP_USER ENQUIRY_SMTP_PASS ENQUIRY_SMTP_FROM; do
@@ -227,8 +228,7 @@ jobs:
 
       - name: Verify private CMS materials
         env:
-          BLOG_ADMIN_USERNAME: ${{ secrets.BLOG_ADMIN_USERNAME }}
-          BLOG_ADMIN_PASSWORD: ${{ secrets.BLOG_ADMIN_PASSWORD }}
+          BLOG_ADMIN_VERIFY_LOGINS: ${{ secrets.BLOG_ADMIN_VERIFY_LOGINS }}
         run: |
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict'
@@ -240,15 +240,29 @@ jobs:
             const response = await fetch(base + path)
             assert.equal(response.status, 401, 'Signed-out CMS request must be rejected')
           }
-          const auth = await fetch(base + '/api/write/login', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ username: process.env.BLOG_ADMIN_USERNAME, password: process.env.BLOG_ADMIN_PASSWORD }),
-          })
-          assert.equal(auth.status, 200, 'Configured CMS login must succeed')
-          const cookie = auth.headers.get('set-cookie')?.split(';', 1)[0]
-          if (!cookie) throw new Error('CMS session cookie is missing')
-          const options = { headers: { Cookie: cookie } }
+          const accounts = JSON.parse(process.env.BLOG_ADMIN_VERIFY_LOGINS)
+          assert.equal(accounts.length, 2)
+          const optionsByAccount = []
+          for (const [index, { email, name, password }] of accounts.entries()) {
+            const auth = await fetch(base + '/api/write/login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ username: email, password }),
+            })
+            assert.equal(auth.status, 200, `CMS sign-in failed for account ${index + 1}`)
+            const cookie = auth.headers.get('set-cookie')?.split(';', 1)[0]
+            if (!cookie) throw new Error('CMS session cookie is missing')
+            const options = { headers: { Cookie: cookie } }
+            const session = await fetch(base + '/api/write/session', options)
+            if (session.status !== 200 || (await session.json()).name !== name) {
+              throw new Error(`CMS session identity mismatch for account ${index + 1}`)
+            }
+            const catalogue = await fetch(base + route, options)
+            assert.equal(catalogue.status, 200, `CMS downloads failed for account ${index + 1}`)
+            optionsByAccount.push(options)
+          }
+          assert.notEqual(optionsByAccount[0].headers.Cookie, optionsByAccount[1].headers.Cookie)
+          const options = optionsByAccount[0]
           const list = await fetch(base + route, options)
           assert.equal(list.status, 200)
           assert.deepEqual(await list.json(), expected)
@@ -260,5 +274,5 @@ jobs:
             const original = await readFile('.output/launch-materials/' + file)
             if (!deployed.equals(original)) throw new Error('Downloaded file differs: ' + file)
           }
-          console.log(`Verified CMS sign-in and ${expected.length} private downloads.`)
+          console.log(`Verified both named CMS accounts and ${expected.length} private downloads.`)
           JS
