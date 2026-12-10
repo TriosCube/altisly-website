@@ -2,44 +2,45 @@
   <div class="min-h-screen bg-surface-2">
 
     <!-- ── LOGIN ───────────────────────────────────────────────────────────── -->
-    <div v-if="!authenticated" class="min-h-screen flex items-center justify-center px-4">
+    <div v-if="!authenticated" class="cms-sign-in min-h-screen flex items-center justify-center px-4 py-8">
       <div class="w-full max-w-sm">
         <!-- Logo -->
         <div class="text-center mb-8">
           <NuxtLink to="/" class="inline-block">
-            <IcLogo class="mx-auto" />
+            <IcLogo size="lg" class="mx-auto" />
           </NuxtLink>
-          <p class="text-muted-2 text-sm mt-4">Altisly CMS</p>
+          <p class="text-subtle text-sm font-medium mt-4">Altisly CMS</p>
         </div>
 
-        <div class="bg-surface rounded-isura-lg border border-base shadow-xl p-8">
+        <div class="bg-surface rounded-isura-lg border border-strong shadow-xl p-6 sm:p-8">
           <h1 class="text-xl font-black text-body mb-1">Sign in</h1>
-          <p class="text-muted text-sm mb-6">Sign in to manage posts, enquiries, and launch materials.</p>
+          <p class="text-subtle text-sm mb-6">Sign in to manage posts, enquiries, and launch materials.</p>
 
           <form @submit.prevent="login">
             <div class="mb-4">
-              <label class="block text-xs font-semibold text-muted uppercase tracking-wider mb-1.5">Username</label>
+              <label for="cms-username" class="block text-sm font-semibold text-body mb-1.5">Username</label>
               <input
+                id="cms-username"
                 v-model="loginForm.username"
                 type="text"
                 autocomplete="username"
                 required
-                class="w-full px-4 py-3 rounded-isura-md border border-base text-sm focus:outline-none focus:ring-2 focus:ring-[var(--brand-deep)] focus:border-transparent"
-                placeholder="editor"
+                class="cms-sign-in-input w-full px-4 py-3 rounded-isura-md border text-base text-body"
               />
             </div>
             <div class="mb-6">
-              <label class="block text-xs font-semibold text-muted uppercase tracking-wider mb-1.5">Password</label>
+              <label for="cms-password" class="block text-sm font-semibold text-body mb-1.5">Password</label>
               <input
+                id="cms-password"
                 v-model="loginForm.password"
                 type="password"
                 autocomplete="current-password"
                 required
-                class="w-full px-4 py-3 rounded-isura-md border border-base text-sm focus:outline-none focus:ring-2 focus:ring-[var(--brand-deep)] focus:border-transparent"
+                class="cms-sign-in-input w-full px-4 py-3 rounded-isura-md border text-base text-body"
               />
             </div>
 
-            <div v-if="loginError" class="mb-4 px-4 py-3 rounded-isura-md bg-negative-wash border border-negative-line text-negative text-sm">
+            <div v-if="loginError" role="alert" class="mb-4 px-4 py-3 rounded-isura-md bg-negative-wash border border-negative-line text-body text-sm">
               {{ loginError }}
             </div>
 
@@ -727,6 +728,24 @@ const formatDate = (iso: string) =>
 </script>
 
 <style scoped>
+.cms-sign-in {
+  color-scheme: light;
+}
+
+:global(html[data-theme='dark'] .cms-sign-in) {
+  color-scheme: dark;
+}
+
+.cms-sign-in-input {
+  background: var(--surface-2);
+  border-color: color-mix(in srgb, var(--muted) 86%, var(--surface));
+}
+
+.cms-sign-in :is(a, button, input):focus-visible {
+  outline: 2px solid var(--brand-deep);
+  outline-offset: 3px;
+}
+
 .bg-negative-wash {
   background: color-mix(in srgb, var(--negative) 12%, transparent);
 }
