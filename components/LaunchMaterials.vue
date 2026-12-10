@@ -100,13 +100,13 @@ const fileCount = (length: number) => `${length} ${length === 1 ? 'file' : 'file
               >
                 <component :is="fileIcon(item.file)" :size="16" class="shrink-0 text-muted" aria-hidden="true" />
                 <span class="min-w-0 flex-1">{{ item.title }}</span>
-                <span class="materials-format rounded-md px-1.5 py-0.5 font-mono text-[10px] text-subtle">PDF</span>
+                <span class="materials-format rounded-md px-1.5 py-0.5 font-mono text-[10px] text-subtle">{{ item.file.endsWith('-protected.docx') ? 'DOCX' : 'PDF' }}</span>
                 <Eye :size="15" class="materials-action shrink-0" aria-hidden="true" />
                 <span class="text-xs font-medium">Preview</span>
               </button>
               <a
-                :href="`/api/write/materials/${item.file}?preview=pdf`" :download="item.file.replace(/\.[^.]+$/, '.pdf')"
-                :aria-label="`Download ${item.title} as PDF`" title="Download PDF"
+                :href="`/api/write/materials/${item.file}${item.file.endsWith('-protected.docx') ? '' : '?preview=pdf'}`" :download="item.file.endsWith('-protected.docx') ? item.file : item.file.replace(/\.[^.]+$/, '.pdf')"
+                :aria-label="`Download ${item.title} as ${item.file.endsWith('-protected.docx') ? 'protected DOCX' : 'PDF'}`" :title="item.file.endsWith('-protected.docx') ? 'Download protected Word file' : 'Download PDF'"
                 class="materials-file grid size-11 shrink-0 place-items-center rounded-isura-md text-subtle"
               ><Download :size="16" aria-hidden="true" /></a>
             </div>

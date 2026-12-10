@@ -19,6 +19,9 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, statusMessage: 'File not found' })
   }
   const preview = getQuery(event).preview === 'pdf'
+  if (preview && file.endsWith('-protected.docx')) {
+    throw createError({ statusCode: 403, statusMessage: 'Password-protected document' })
+  }
   const path = launchMaterialPath(preview && !file.endsWith('.pdf') ? `previews/${file}.pdf` : file)
   const info = await stat(path)
   const mime = types[extname(path)] || 'application/octet-stream'

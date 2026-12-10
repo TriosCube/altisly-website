@@ -290,12 +290,16 @@ jobs:
           assert.deepEqual(await list.json(), expected)
           for (const { file } of expected) {
             const preview = await fetch(base + route + '/' + file + '?preview=pdf', options)
-            assert.equal(preview.status, 200, file)
-            assert.equal(preview.headers.get('content-type'), 'application/pdf')
-            assert.match(preview.headers.get('content-disposition') || '', /^inline;/)
-            assert.match(preview.headers.get('cache-control') || '', /no-store/)
-            const previewBytes = Buffer.from(await preview.arrayBuffer())
-            assert.equal(previewBytes.subarray(0, 5).toString(), '%PDF-', file)
+            if (file.endsWith('-protected.docx')) {
+              assert.equal(preview.status, 403)
+            } else {
+              assert.equal(preview.status, 200, file)
+              assert.equal(preview.headers.get('content-type'), 'application/pdf')
+              assert.match(preview.headers.get('content-disposition') || '', /^inline;/)
+              assert.match(preview.headers.get('cache-control') || '', /no-store/)
+              const previewBytes = Buffer.from(await preview.arrayBuffer())
+              assert.equal(previewBytes.subarray(0, 5).toString(), '%PDF-', file)
+            }
             const download = await fetch(base + route + '/' + file, options)
             assert.equal(download.status, 200, file)
             assert.match(download.headers.get('cache-control') || '', /no-store/)

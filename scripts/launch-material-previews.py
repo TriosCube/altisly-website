@@ -52,7 +52,8 @@ def build(directory):
     materials = json.loads((directory / "manifest.json").read_text())
     previews = directory / "previews"
     previews.mkdir(exist_ok=True)
-    documents = [directory / item["file"] for item in materials if item["file"].endswith(".docx")]
+    documents = [directory / item["file"] for item in materials if item["file"].endswith(".docx")
+                 and not item["file"].endswith("-protected.docx")]
     if documents:
         with TemporaryDirectory() as tmp:
             subprocess.run(["soffice", "-env:UserInstallation=" + (Path(tmp) / "profile").as_uri(),
@@ -64,6 +65,8 @@ def build(directory):
     for item in materials:
         source = directory / item["file"]
         target = previews / (source.name + ".pdf")
+        if source.name.endswith("-protected.docx"):
+            continue
         if source.suffix == ".pdf":
             target = source
         elif source.suffix != ".docx":
