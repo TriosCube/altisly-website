@@ -42,6 +42,19 @@ jobs:
           NODE_ENV: production
         run: bunx nuxi build
 
+      - name: Stage private CMS launch materials
+        env:
+          LAUNCH_MATERIALS_KEY: ${{ secrets.LAUNCH_MATERIALS_KEY }}
+        run: |
+          set -eu
+          umask 077
+          archive="$(mktemp)"
+          trap 'rm -f "$archive"' EXIT
+          node scripts/launch-materials-archive.mjs decrypt data/launch-materials.enc "$archive"
+          mkdir -p .output/launch-materials
+          tar -xzf "$archive" -C .output/launch-materials
+          test -s .output/launch-materials/manifest.json
+
       - name: Configure SSH
         env:
           PROD_SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
@@ -211,3 +224,41 @@ jobs:
           sudo journalctl -u altisly -n 40 --no-pager >&2 || true
           exit 1
           REMOTE
+
+      - name: Verify private CMS materials
+        env:
+          BLOG_ADMIN_USERNAME: ${{ secrets.BLOG_ADMIN_USERNAME }}
+          BLOG_ADMIN_PASSWORD: ${{ secrets.BLOG_ADMIN_PASSWORD }}
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict'
+          import { readFile } from 'node:fs/promises'
+          const base = 'https://altisly.com'
+          const route = '/api/write/materials'
+          const expected = JSON.parse(await readFile('.output/launch-materials/manifest.json', 'utf8'))
+          for (const path of [route, route + '/' + expected[0].file]) {
+            const response = await fetch(base + path)
+            assert.equal(response.status, 401, 'Signed-out CMS request must be rejected')
+          }
+          const auth = await fetch(base + '/api/write/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: process.env.BLOG_ADMIN_USERNAME, password: process.env.BLOG_ADMIN_PASSWORD }),
+          })
+          assert.equal(auth.status, 200, 'Configured CMS login must succeed')
+          const cookie = auth.headers.get('set-cookie')?.split(';', 1)[0]
+          if (!cookie) throw new Error('CMS session cookie is missing')
+          const options = { headers: { Cookie: cookie } }
+          const list = await fetch(base + route, options)
+          assert.equal(list.status, 200)
+          assert.deepEqual(await list.json(), expected)
+          for (const { file } of expected) {
+            const download = await fetch(base + route + '/' + file, options)
+            assert.equal(download.status, 200, file)
+            assert.match(download.headers.get('cache-control') || '', /no-store/)
+            const deployed = Buffer.from(await download.arrayBuffer())
+            const original = await readFile('.output/launch-materials/' + file)
+            if (!deployed.equals(original)) throw new Error('Downloaded file differs: ' + file)
+          }
+          console.log(`Verified CMS sign-in and ${expected.length} private downloads.`)
+          JS

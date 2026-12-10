@@ -9,12 +9,12 @@
           <NuxtLink to="/" class="inline-block">
             <IcLogo class="mx-auto" />
           </NuxtLink>
-          <p class="text-muted-2 text-sm mt-4">Writing dashboard</p>
+          <p class="text-muted-2 text-sm mt-4">Altisly CMS</p>
         </div>
 
         <div class="bg-surface rounded-isura-lg border border-base shadow-xl p-8">
           <h1 class="text-xl font-black text-body mb-1">Sign in</h1>
-          <p class="text-muted text-sm mb-6">Access the private blog management dashboard.</p>
+          <p class="text-muted text-sm mb-6">Sign in to manage posts, enquiries, and launch materials.</p>
 
           <form @submit.prevent="login">
             <div class="mb-4">
@@ -66,7 +66,7 @@
               <img src="~/assets/svg/logo_light.svg" alt="Altisly" class="h-6 w-auto" />
             </NuxtLink>
             <span class="text-muted-2">/</span>
-            <span class="text-sm font-semibold text-muted">Blog Dashboard</span>
+            <span class="text-sm font-semibold text-muted">Altisly CMS</span>
           </div>
           <div class="flex items-center gap-3">
             <NuxtLink to="/blog" target="_blank" class="text-sm text-muted hover:text-body transition-colors font-medium">
@@ -263,12 +263,14 @@
             <div>
               <span class="text-xs font-bold text-brand-deep uppercase tracking-widest bg-surface-2 px-3 py-1 rounded-full border border-base">Private dashboard</span>
               <h1 class="text-2xl font-black text-body mt-2">
-                {{ dashboardTab === 'posts' ? 'Blog Posts' : 'Contact Queries' }}
+                {{ dashboardTabs[dashboardTab] }}
               </h1>
               <p class="text-muted text-sm mt-0.5">
                 {{ dashboardTab === 'posts'
                   ? 'Manage, publish, and organise all blog content.'
-                  : 'Review all enquiry records routed to hello@altisly.com.' }}
+                  : dashboardTab === 'enquiries'
+                    ? 'Review enquiry records routed to hello@altisly.com.'
+                    : 'Download Altisly and Isura launch files.' }}
               </p>
             </div>
             <button
@@ -280,7 +282,7 @@
             </button>
           </div>
 
-          <div class="flex gap-2 mb-6">
+          <div class="flex flex-wrap gap-2 mb-6">
             <button
               @click="dashboardTab = 'posts'"
               class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all"
@@ -294,6 +296,13 @@
               :class="dashboardTab === 'enquiries' ? 'bg-invert text-invert' : 'bg-surface-2 text-muted hover:bg-surface-3'"
             >
               Contact Queries
+            </button>
+            <button
+              @click="dashboardTab = 'materials'"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all"
+              :class="dashboardTab === 'materials' ? 'bg-invert text-invert' : 'bg-surface-2 text-muted hover:bg-surface-3'"
+            >
+              Launch Materials
             </button>
           </div>
 
@@ -421,7 +430,7 @@
             </div>
           </template>
 
-          <template v-else>
+          <template v-else-if="dashboardTab === 'enquiries'">
             <div class="grid grid-cols-3 gap-4 mb-6">
               <div class="bg-surface rounded-isura-lg border border-base p-4 shadow-sm">
                 <p class="text-xs text-muted-2 mb-1">Total Queries</p>
@@ -480,6 +489,7 @@
               </div>
             </div>
           </template>
+          <LaunchMaterials v-else />
         </template>
       </div>
     </template>
@@ -490,7 +500,7 @@
 import IcLogo from '@/components/ui/IcLogo.vue'
 definePageMeta({ layout: false })
 
-useSeoMeta({ title: 'Write | Altisly', robots: 'noindex,nofollow' })
+useSeoMeta({ title: 'CMS | Altisly', robots: 'noindex,nofollow' })
 
 type BlogPost = {
   id: string
@@ -554,6 +564,7 @@ const login = async () => {
       body: { username: loginForm.username, password: loginForm.password },
     })
     authenticated.value = true
+    loginForm.password = ''
     await Promise.all([loadPosts(), loadEnquiries()])
   } catch {
     loginError.value = 'Access denied. Check your credentials and try again.'
@@ -577,7 +588,9 @@ const enquiriesLoading = ref(false)
 const listFilter = ref<'all' | 'published' | 'draft'>('all')
 const searchQuery = ref('')
 const deletingId = ref<string | null>(null)
-const dashboardTab = ref<'posts' | 'enquiries'>('posts')
+const dashboardTabs = { posts: 'Blog Posts', enquiries: 'Contact Queries', materials: 'Launch Materials' } as const
+const route = useRoute()
+const dashboardTab = ref<keyof typeof dashboardTabs>(route.query.tab === 'materials' ? 'materials' : 'posts')
 
 const publishedCount = computed(() => posts.value.filter((p) => p.status === 'published').length)
 const draftCount = computed(() => posts.value.length - publishedCount.value)

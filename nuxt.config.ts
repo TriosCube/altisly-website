@@ -23,6 +23,8 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
+    '/write': { headers: { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow' } },
+    '/api/write/**': { headers: { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow' } },
     '/**': {
       headers: {
         'Strict-Transport-Security': 'max-age=63072000; includeSubDomains; preload',
