@@ -155,6 +155,7 @@ jobs:
           PROD_USER: ${{ secrets.PROD_USER }}
           CADDY_EMAIL: ${{ secrets.CERTBOT_EMAIL }}
           BLOG_ADMIN_ACCOUNTS: ${{ secrets.BLOG_ADMIN_ACCOUNTS }}
+          BLOG_ADMIN_ACCOUNT_UPDATE: ${{ secrets.BLOG_ADMIN_ACCOUNT_UPDATE }}
           BLOG_ADMIN_SESSION_SECRET: ${{ secrets.BLOG_ADMIN_SESSION_SECRET }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           DEEPSEEK_BASE_URL: ${{ secrets.DEEPSEEK_BASE_URL }}
@@ -170,6 +171,20 @@ jobs:
           APP_DIR="/home/$PROD_USER/altisly-website"
           test -n "$BLOG_ADMIN_ACCOUNTS"
           test -n "$BLOG_ADMIN_SESSION_SECRET"
+          if [ -n "$BLOG_ADMIN_ACCOUNT_UPDATE" ]; then
+            BLOG_ADMIN_ACCOUNTS="$(node --input-type=module <<'JS'
+          const decode = value => JSON.parse(Buffer.from(value, 'base64url').toString('utf8'))
+          const accounts = decode(process.env.BLOG_ADMIN_ACCOUNTS)
+          const update = decode(process.env.BLOG_ADMIN_ACCOUNT_UPDATE)
+          const index = accounts.findIndex(account => account.email === update.email)
+          if (index === -1 || !/^[a-f0-9]{32}$/.test(update.salt) || !/^[a-f0-9]{64}$/.test(update.hash)) {
+            throw new Error('Invalid CMS account update')
+          }
+          accounts[index] = { ...accounts[index], salt: update.salt, hash: update.hash }
+          process.stdout.write(Buffer.from(JSON.stringify(accounts)).toString('base64url'))
+          JS
+            )"
+          fi
           {
             for v in BLOG_ADMIN_ACCOUNTS BLOG_ADMIN_SESSION_SECRET \
                      DEEPSEEK_API_KEY DEEPSEEK_BASE_URL DEEPSEEK_MODEL \
