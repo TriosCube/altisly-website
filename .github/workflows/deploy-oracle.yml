@@ -44,7 +44,7 @@ jobs:
 
       - name: Stage private CMS launch materials
         env:
-          LAUNCH_MATERIALS_KEY: ${{ secrets.LAUNCH_MATERIALS_KEY_V2 }}
+          LAUNCH_MATERIALS_KEY: ${{ secrets.LAUNCH_MATERIALS_KEY_V3 }}
         run: |
           set -eu
           umask 077
