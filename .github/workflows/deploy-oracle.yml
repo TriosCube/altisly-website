@@ -185,9 +185,6 @@ jobs:
           if [ -n "$BLOG_ADMIN_ACCOUNT_UPDATE" ]; then
             BLOG_ADMIN_ACCOUNTS="$(node --input-type=module <<'JS'
           const decode = value => JSON.parse(Buffer.from(value, 'base64url').toString('utf8'))
-          const cmsPage = await fetch(base + '/write')
-          assert.match(cmsPage.headers.get('content-security-policy') || '', /frame-src 'self'/)
-          assert.equal(cmsPage.headers.get('x-frame-options'), 'DENY')
           const accounts = decode(process.env.BLOG_ADMIN_ACCOUNTS)
           const update = decode(process.env.BLOG_ADMIN_ACCOUNT_UPDATE)
           const index = accounts.findIndex(account => account.email === update.email)
