@@ -68,6 +68,8 @@ CADDYFILE
 # www redirects to the apex rather than serving a second copy: two hosts
 # answering 200 with the same content is one site as far as a crawler is
 # concerned, and the ranking signals split between them.
+site_policy="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'none'; script-src 'self' 'unsafe-inline' https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.googletagservices.com https://*.doubleclick.net https://*.google.com https://*.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com; frame-src 'self' https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com; media-src 'self' data:; worker-src 'self' blob:; upgrade-insecure-requests"
+preview_policy="${site_policy/frame-ancestors \'none\'/frame-ancestors \'self\'}"
 sudo tee "/etc/caddy/conf.d/${SITE}.caddy" >/dev/null <<VHOST
 ${DOMAIN} {
 	encode gzip zstd
@@ -83,15 +85,27 @@ ${DOMAIN} {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		# Stop the browser guessing a type the server did not declare.
 		X-Content-Type-Options "nosniff"
-		Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'none'; script-src 'self' 'unsafe-inline' https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.googletagservices.com https://*.doubleclick.net https://*.google.com https://*.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com; frame-src https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com; media-src 'self' data:; worker-src 'self' blob:; upgrade-insecure-requests"
-		# Nothing here should ever be framed: clickjacking has no upside for a
-		# site with a login and a file upload.
-		X-Frame-Options "DENY"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
 		# Do not advertise the stack.
 		-X-Powered-By
 		-Server
+	}
+	@pdfPreview {
+		path /api/write/materials/*
+		query preview=pdf
+	}
+	@otherRequests not {
+		path /api/write/materials/*
+		query preview=pdf
+	}
+	header @otherRequests {
+		Content-Security-Policy "${site_policy}"
+		X-Frame-Options "DENY"
+	}
+	header @pdfPreview {
+		Content-Security-Policy "${preview_policy}"
+		X-Frame-Options "SAMEORIGIN"
 	}
 	reverse_proxy 127.0.0.1:${PORT}
 }

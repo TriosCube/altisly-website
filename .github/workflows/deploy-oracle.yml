@@ -185,6 +185,9 @@ jobs:
           if [ -n "$BLOG_ADMIN_ACCOUNT_UPDATE" ]; then
             BLOG_ADMIN_ACCOUNTS="$(node --input-type=module <<'JS'
           const decode = value => JSON.parse(Buffer.from(value, 'base64url').toString('utf8'))
+          const cmsPage = await fetch(base + '/write')
+          assert.match(cmsPage.headers.get('content-security-policy') || '', /frame-src 'self'/)
+          assert.equal(cmsPage.headers.get('x-frame-options'), 'DENY')
           const accounts = decode(process.env.BLOG_ADMIN_ACCOUNTS)
           const update = decode(process.env.BLOG_ADMIN_ACCOUNT_UPDATE)
           const index = accounts.findIndex(account => account.email === update.email)
@@ -266,6 +269,9 @@ jobs:
             const response = await fetch(base + path)
             assert.equal(response.status, 401, 'Signed-out CMS request must be rejected')
           }
+          const cmsPage = await fetch(base + '/write')
+          assert.match(cmsPage.headers.get('content-security-policy') || '', /frame-src 'self'/)
+          assert.equal(cmsPage.headers.get('x-frame-options'), 'DENY')
           const accounts = JSON.parse(process.env.BLOG_ADMIN_VERIFY_LOGINS)
           assert.equal(accounts.length, 2)
           const optionsByAccount = []
@@ -298,6 +304,8 @@ jobs:
               assert.equal(preview.status, 403)
             } else {
               assert.equal(preview.status, 200, file)
+              assert.match(preview.headers.get('content-security-policy') || '', /frame-ancestors 'self'/)
+              assert.equal(preview.headers.get('x-frame-options'), 'SAMEORIGIN')
               assert.equal(preview.headers.get('content-type'), 'application/pdf')
               assert.match(preview.headers.get('content-disposition') || '', /^inline;/)
               assert.match(preview.headers.get('cache-control') || '', /no-store/)
