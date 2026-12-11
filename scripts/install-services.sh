@@ -100,10 +100,12 @@ ${DOMAIN} {
 		query preview=pdf
 	}
 	header @otherRequests {
+		defer
 		Content-Security-Policy "${site_policy}"
 		X-Frame-Options "DENY"
 	}
 	header @pdfPreview {
+		defer
 		Content-Security-Policy "${preview_policy}"
 		X-Frame-Options "SAMEORIGIN"
 	}
