@@ -9,16 +9,20 @@ const types: Record<string, string> = {
   '.pdf': 'application/pdf',
   '.zip': 'application/zip',
   '.png': 'image/png',
+  '.mp4': 'video/mp4',
   '.jpg': 'image/jpeg',
 }
 
 export default defineEventHandler(async (event) => {
   requireMaterialsSession(event)
   const file = getRouterParam(event, 'file') || ''
-  if (!/^[a-z0-9][a-z0-9-]*\.[a-z]+$/.test(file) || !(await listLaunchMaterials()).some(item => item.file === file)) {
+  if (!/^[a-z0-9][a-z0-9-]*\.[a-z0-9]+$/.test(file) || !(await listLaunchMaterials()).some(item => item.file === file)) {
     throw createError({ statusCode: 404, statusMessage: 'File not found' })
   }
   const preview = getQuery(event).preview === 'pdf'
+  if (preview && file.endsWith('.mp4')) {
+    throw createError({ statusCode: 415, statusMessage: 'Video is available as an MP4 download' })
+  }
   if (preview && file.endsWith('-protected.docx')) {
     throw createError({ statusCode: 403, statusMessage: 'Password-protected document' })
   }

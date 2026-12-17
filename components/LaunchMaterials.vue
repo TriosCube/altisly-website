@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
   Eye, ChevronDown, Download, FileArchive, FileText, Image, Megaphone, PenLine,
-  Presentation, Scale, Search, Users,
+  Video, Presentation, Scale, Search, Users,
 } from '@lucide/vue'
 import type { LaunchMaterial } from '~/server/utils/launchMaterials'
 
@@ -12,6 +12,7 @@ const query = ref('')
 const category = ref('')
 const groupIcons = {
   'Legal templates': Scale,
+  'Product videos': Video,
   'Isura decks': Presentation,
   'Company and team': Users,
   'Brand and communications': Megaphone,
@@ -91,7 +92,18 @@ const fileCount = (length: number) => `${length} ${length === 1 ? 'file' : 'file
         </header>
         <ul class="grid gap-x-3 px-2 pb-2 pt-1 sm:px-3" :class="{ 'xl:grid-cols-2': items.length > 6 }">
           <li v-for="item in items" :key="item.file" class="min-w-0">
-            <div class="flex items-center gap-1">
+            <a
+              v-if="item.file.endsWith('.mp4')"
+              :href="`/api/write/materials/${item.file}`"
+              :download="item.file"
+              :aria-label="`Download ${item.title} as MP4`"
+              class="materials-file flex min-h-12 items-center gap-2 rounded-isura-md px-2 text-sm text-body"
+            >
+              <Video :size="16" aria-hidden="true" />
+              <span class="min-w-0 flex-1">{{ item.title }}</span>
+              <Download :size="16" aria-hidden="true" /> Download MP4
+            </a>
+            <div v-else class="flex items-center gap-1">
               <button
                 type="button"
                 class="materials-file flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-isura-md px-2 text-left text-sm text-body"

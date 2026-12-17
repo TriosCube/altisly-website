@@ -66,6 +66,24 @@ jobs:
           node scripts/launch-materials-archive.mjs decrypt data/launch-previews.enc "$archive"
           tar -xzf "$archive" -C .output/launch-materials
 
+      - name: Stage downloadable videos
+        env:
+          LAUNCH_MATERIALS_KEY: ${{ secrets.LAUNCH_VIDEOS_KEY }}
+        run: |
+          set -eu
+          umask 077
+          archive="$(mktemp)"
+          trap 'rm -f "$archive"' EXIT
+          node scripts/launch-materials-archive.mjs decrypt data/launch-videos.enc "$archive"
+          tar -xf "$archive" -C .output/launch-materials
+          node --input-type=module <<'JS'
+          import { readFile, writeFile } from 'node:fs/promises'
+          const manifest = '.output/launch-materials/manifest.json'
+          const original = JSON.parse(await readFile(manifest))
+          const videos = JSON.parse(await readFile('data/launch-videos.json'))
+          await writeFile(manifest, JSON.stringify([...original, ...videos]))
+          JS
+
       - name: Configure SSH
         env:
           PROD_SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
@@ -297,7 +315,11 @@ jobs:
           assert.deepEqual(await list.json(), expected)
           for (const { file } of expected) {
             const preview = await fetch(base + route + '/' + file + '?preview=pdf', options)
-            if (file.endsWith('-protected.docx')) {
+            if (file.endsWith('.mp4')) {
+              assert.equal(preview.status, 415)
+              const anonymous = await fetch(base + route + '/' + file)
+              assert.equal(anonymous.status, 401)
+            } else if (file.endsWith('-protected.docx')) {
               assert.equal(preview.status, 403)
             } else {
               assert.equal(preview.status, 200, file)
@@ -312,6 +334,10 @@ jobs:
             const download = await fetch(base + route + '/' + file, options)
             assert.equal(download.status, 200, file)
             assert.match(download.headers.get('cache-control') || '', /no-store/)
+            if (file.endsWith('.mp4')) {
+              assert.equal(download.headers.get('content-type'), 'video/mp4')
+              assert.match(download.headers.get('content-disposition') || '', /^attachment;/)
+            }
             const deployed = Buffer.from(await download.arrayBuffer())
             const original = await readFile('.output/launch-materials/' + file)
             if (!deployed.equals(original)) throw new Error('Downloaded file differs: ' + file)
