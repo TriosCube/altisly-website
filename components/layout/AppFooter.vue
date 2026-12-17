@@ -63,7 +63,7 @@ const footerLinks = [
     heading: 'Explore',
     links: [
       { label: 'Verba', to: 'https://verba.altisly.com' },
-      { label: 'Isura', to: 'https://isura.altisly.com' },
+      { label: 'Isura', to: 'https://isura.finance' },
       { label: 'Peel', to: 'https://peel.altisly.com' },
       { label: 'Run a diagnostic', to: '/diagnose' },
       { label: 'Contact', to: '/contact' },

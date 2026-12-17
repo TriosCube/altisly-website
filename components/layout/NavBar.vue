@@ -430,7 +430,7 @@ const products: Product[] = [
   },
   {
     name: 'Isura',
-    href: 'https://isura.altisly.com',
+    href: 'https://isura.finance',
     summary: 'Corporate treasury and FX.',
     eyebrow: 'Isura · Treasury',
     title: 'The operating layer for corporate treasury',

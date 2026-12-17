@@ -10,7 +10,7 @@
 # documented exemption from reclamation.
 set -uo pipefail
 
-SITES="altisly:https://altisly.com isura:https://isura.altisly.com"
+SITES="altisly:https://altisly.com isura:https://isura.finance"
 ENV_FILE=/etc/altisly/env
 FAILED=""
 

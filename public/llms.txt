@@ -3,7 +3,7 @@
 > Altisly builds AI-enabled workflows serious teams scale on: treasury, payments, identity, and health infrastructure.
 
 ## Products
-- [Isura](https://isura.altisly.com): Treasury OS — real-time FX rates, smart payment routing, and treasury intelligence
+- [Isura](https://isura.finance): Treasury OS — real-time FX rates, smart payment routing, and treasury intelligence
 - [Diagnose](https://altisly.com/diagnose): Infrastructure health checks and diagnostics
 
 ## Company
