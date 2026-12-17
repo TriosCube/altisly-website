@@ -66,6 +66,13 @@ jobs:
           node scripts/launch-materials-archive.mjs decrypt data/launch-previews.enc "$archive"
           tar -xzf "$archive" -C .output/launch-materials
 
+      - name: Stage product demo slides
+        env:
+          LAUNCH_MATERIALS_KEY: ${{ secrets.LAUNCH_DEMO_SLIDES_KEY }}
+        run: |
+          umask 077
+          node scripts/launch-materials-archive.mjs decrypt data/product-demo-slides.enc .output/launch-materials/isura-product-demo-and-trade-workspace-slides.pdf
+
       - name: Stage downloadable videos
         env:
           LAUNCH_MATERIALS_KEY: ${{ secrets.LAUNCH_VIDEOS_KEY }}
@@ -80,8 +87,8 @@ jobs:
           import { readFile, writeFile } from 'node:fs/promises'
           const manifest = '.output/launch-materials/manifest.json'
           const original = JSON.parse(await readFile(manifest))
-          const videos = JSON.parse(await readFile('data/launch-videos.json'))
-          await writeFile(manifest, JSON.stringify([...original, ...videos]))
+          const media = JSON.parse(await readFile('data/launch-demo-media.json'))
+          await writeFile(manifest, JSON.stringify([...original, ...media]))
           JS
 
       - name: Configure SSH
